@@ -61,7 +61,9 @@ header {
   position: sticky;
   top: 0;
   z-index: 1000;
-  transition: transform 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .nav-container {
@@ -750,16 +752,16 @@ html.lenis, html.lenis body {
     font-size: 1.45rem !important;
   }
 
-  /* 2. Top Header (Backdrop Blur + Hide on Scroll) & Bottom Tab Bar HP */
+  /* 2. Top Header & Floating Bottom Tab Bar HP (Backdrop Blur + Smooth Hide on Scroll) */
   header {
-    background: rgba(255, 255, 255, 0.78) !important;
-    backdrop-filter: blur(16px) !important;
-    -webkit-backdrop-filter: blur(16px) !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.8) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.6);
   }
 
   header.nav-hidden {
-    transform: translateY(-105%) !important;
+    transform: translate3d(0, -105%, 0) !important;
   }
 
   .nav-container {
@@ -783,26 +785,33 @@ html.lenis, html.lenis body {
 
   .mobile-bottom-nav {
     display: flex !important;
-    justify-content: space-around;
+    justify-content: space-between;
     align-items: center;
+    gap: 4px;
     position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
+    left: 16px;
+    right: 16px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    max-width: 440px;
+    margin: 0 auto;
     z-index: 1500;
-    padding: 8px 6px;
-    border-radius: 20px;
-    background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid rgba(255, 255, 255, 0.7);
-    box-shadow: 0 10px 30px rgba(0, 0, 50, 0.25);
-    transition: transform 0.35s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.28s ease;
+    padding: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 12px 32px rgba(0, 0, 45, 0.28), 0 2px 8px rgba(0, 0, 0, 0.08);
+    will-change: transform, opacity;
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease;
   }
 
   .mobile-bottom-nav.nav-hidden {
-    transform: translateY(140%) !important;
+    transform: translate3d(0, calc(100% + 28px), 0) !important;
     opacity: 0;
+    pointer-events: none;
   }
 
   .mobile-bottom-nav a {
@@ -814,25 +823,25 @@ html.lenis, html.lenis body {
     gap: 3px;
     text-decoration: none;
     color: #475569;
-    font-size: 0.7rem;
+    font-size: 0.69rem;
     font-weight: 700;
-    padding: 6px 4px;
-    border-radius: 14px;
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    padding: 7px 6px;
+    border-radius: 999px;
+    transition: background-color 0.28s ease, color 0.28s ease, transform 0.2s ease, box-shadow 0.28s ease;
   }
 
   .mobile-bottom-nav a i {
-    font-size: 1.15rem;
+    font-size: 1.12rem;
   }
 
   .mobile-bottom-nav a.active {
     background: var(--primary);
     color: #ffffff;
-    box-shadow: 0 4px 12px rgba(0, 0, 128, 0.28);
+    box-shadow: 0 4px 14px rgba(0, 0, 128, 0.3);
   }
 
   .mobile-bottom-nav a:active {
-    transform: scale(0.94);
+    transform: scale(0.93);
   }
 
   /* 3. Hero Banner & Page Header */
@@ -948,7 +957,7 @@ html.lenis, html.lenis body {
   }
 
   .footer-bottom {
-    padding: 10px 16px 84px !important;
+    padding: 10px 16px 92px !important;
     font-size: 0.8rem !important;
   }
 }

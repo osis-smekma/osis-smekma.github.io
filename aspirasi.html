@@ -23,7 +23,7 @@
       border-radius: 14px;
       padding: 1.35rem;
       cursor: pointer;
-      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+      transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
       position: relative;
       display: flex;
       flex-direction: column;
@@ -55,7 +55,7 @@
       border-radius: 999px;
       background: #e2e8f0;
       color: #475569;
-      transition: background-color 0.2s ease, color 0.2s ease;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
     .kategori-card.active .badge-pilih {
       background: #1d4ed8;
@@ -71,7 +71,7 @@
       align-items: center;
       justify-content: center;
       font-size: 1.2rem;
-      transition: background-color 0.2s ease, color 0.2s ease;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
     .kategori-card.active .kategori-icon {
       background: #1d4ed8;
@@ -89,7 +89,7 @@
       line-height: 1.45;
     }
 
-    /* Kotak Detail Pengertian (Desktop: di bawah 4 kolom | HP: langsung di bawah kartu yang diklik) */
+    /* Kotak Detail Pengertian (Durasi & Kurva Buka-Tutup Identik 0.42s) */
     .detail-kategori-box,
     .detail-kategori-inline {
       background: #f8fafc;
@@ -99,18 +99,19 @@
       border-right: 1px solid #e2e8f0;
       border-bottom: 1px solid #e2e8f0;
       overflow: hidden;
-      max-height: 0;
+      max-height: 0px;
       opacity: 0;
       padding: 0 1.6rem;
       border-width: 0;
       transform: translateY(-10px);
       pointer-events: none;
+      will-change: max-height, opacity, transform;
       transition:
-        max-height 0.38s cubic-bezier(0.25, 1, 0.5, 1),
-        opacity 0.26s ease,
-        transform 0.34s cubic-bezier(0.25, 1, 0.5, 1),
-        padding 0.34s ease,
-        margin 0.34s ease;
+        max-height 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+        transform 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+        padding 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+        margin 0.42s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .detail-kategori-box {
       margin-bottom: 0.8rem;
@@ -437,53 +438,89 @@
       `;
     }
 
-    function renderKategori() {
+    // Render struktur kartu sekali saja agar animasi buka-tutup berjalan mulus tanpa kedip
+    function initKategori() {
       const kanalGrid = document.getElementById("kanalAspirasiGrid");
-      const detailBox = document.getElementById("detailKategoriBox");
-      const inputKategori = document.getElementById("kategoriTerpilih");
-
       if (!kanalGrid || !aspirasi.kanal) return;
 
-      kanalGrid.innerHTML = aspirasi.kanal.map((item, idx) => {
-        const isAktif = idx === indexTerpilih;
-        return `
-          <div class="kategori-item">
-            <div class="kategori-card ${isAktif ? 'active' : ''}" onclick="pilihKategori(${idx})">
-              <span class="badge-pilih">${isAktif ? 'Terpilih' : 'Pilih'}</span>
-              <div class="kategori-icon"><i class="fas ${item.ikon}"></i></div>
-              <h3>${item.judul}</h3>
-              <p>${item.ringkasan}</p>
-            </div>
-            <div class="detail-kategori-inline ${isAktif ? 'open' : ''}" id="detailInline-${idx}">
-              ${isAktif ? buatKontenPengertian(item) : ''}
-            </div>
+      kanalGrid.innerHTML = aspirasi.kanal.map((item, idx) => `
+        <div class="kategori-item">
+          <div class="kategori-card" id="kategoriCard-${idx}" onclick="pilihKategori(${idx})">
+            <span class="badge-pilih" id="badgePilih-${idx}">Pilih</span>
+            <div class="kategori-icon"><i class="fas ${item.ikon}"></i></div>
+            <h3>${item.judul}</h3>
+            <p>${item.ringkasan}</p>
           </div>
-        `;
-      }).join("");
+          <div class="detail-kategori-inline" id="detailInline-${idx}"></div>
+        </div>
+      `).join("");
+    }
+
+    // Animasi buka & tutup dengan kecepatan dan kurva yang identik (0.42s)
+    function animasiDetailBox(el, buka, kontenHtml = "") {
+      if (!el) return;
+      clearTimeout(el._animTimer);
+
+      if (buka) {
+        el.innerHTML = kontenHtml;
+        el.classList.add("open");
+        const tinggiTarget = el.scrollHeight;
+        el.style.maxHeight = tinggiTarget + "px";
+
+        el._animTimer = setTimeout(() => {
+          if (el.classList.contains("open")) {
+            el.style.maxHeight = "none";
+          }
+        }, 430);
+      } else {
+        if (!el.classList.contains("open") && el.style.maxHeight === "0px") return;
+
+        if (el.style.maxHeight === "none" || !el.style.maxHeight) {
+          el.style.maxHeight = el.scrollHeight + "px";
+          void el.offsetHeight;
+        }
+
+        requestAnimationFrame(() => {
+          el.style.maxHeight = "0px";
+          el.classList.remove("open");
+        });
+
+        el._animTimer = setTimeout(() => {
+          if (!el.classList.contains("open")) {
+            el.innerHTML = "";
+          }
+        }, 430);
+      }
+    }
+
+    function updateTampilanKategori() {
+      const detailBox = document.getElementById("detailKategoriBox");
+      const inputKategori = document.getElementById("kategoriTerpilih");
+      if (!aspirasi.kanal) return;
+
+      aspirasi.kanal.forEach((item, idx) => {
+        const isAktif = idx === indexTerpilih;
+        const cardEl = document.getElementById(`kategoriCard-${idx}`);
+        const badgeEl = document.getElementById(`badgePilih-${idx}`);
+        const inlineEl = document.getElementById(`detailInline-${idx}`);
+
+        if (cardEl) cardEl.classList.toggle("active", isAktif);
+        if (badgeEl) badgeEl.textContent = isAktif ? "Terpilih" : "Pilih";
+
+        if (inlineEl) {
+          if (isAktif) {
+            animasiDetailBox(inlineEl, true, buatKontenPengertian(item));
+          } else {
+            animasiDetailBox(inlineEl, false);
+          }
+        }
+      });
 
       const aktif = indexTerpilih !== null ? aspirasi.kanal[indexTerpilih] : null;
-
-      // Update tinggi kotak inline di HP
-      if (indexTerpilih !== null) {
-        const inlineEl = document.getElementById(`detailInline-${indexTerpilih}`);
-        if (inlineEl) {
-          inlineEl.style.maxHeight = (inlineEl.scrollHeight + 56) + "px";
-        }
-      }
-
-      // Update kotak bawah di Desktop
-      if (aktif && detailBox) {
-        detailBox.innerHTML = buatKontenPengertian(aktif);
-        detailBox.classList.add("open");
-        detailBox.style.maxHeight = (detailBox.scrollHeight + 56) + "px";
-      } else if (detailBox) {
-        detailBox.style.maxHeight = "0px";
-        detailBox.classList.remove("open");
-        setTimeout(() => {
-          if (indexTerpilih === null) {
-            detailBox.innerHTML = "";
-          }
-        }, 380);
+      if (aktif) {
+        animasiDetailBox(detailBox, true, buatKontenPengertian(aktif));
+      } else {
+        animasiDetailBox(detailBox, false);
       }
 
       if (inputKategori) {
@@ -493,26 +530,17 @@
 
     function pilihKategori(idx) {
       indexTerpilih = (indexTerpilih === idx) ? null : idx;
-      renderKategori();
+      updateTampilanKategori();
 
       if (indexTerpilih !== null && window.innerWidth <= 768) {
         const inlineEl = document.getElementById(`detailInline-${indexTerpilih}`);
         if (inlineEl) {
           setTimeout(() => {
             inlineEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-          }, 120);
+          }, 160);
         }
       }
     }
-
-    window.addEventListener("resize", () => {
-      if (indexTerpilih !== null) {
-        const detailBox = document.getElementById("detailKategoriBox");
-        if (detailBox) detailBox.style.maxHeight = (detailBox.scrollHeight + 56) + "px";
-        const inlineEl = document.getElementById(`detailInline-${indexTerpilih}`);
-        if (inlineEl) inlineEl.style.maxHeight = (inlineEl.scrollHeight + 56) + "px";
-      }
-    });
 
     function toggleAnonim() {
       const isAnonim = document.getElementById("cekAnonim").checked;
@@ -568,7 +596,7 @@
         document.getElementById("formAspirasi").reset();
         document.getElementById("namaPengirim").readOnly = false;
         indexTerpilih = null;
-        renderKategori();
+        updateTampilanKategori();
       } catch (error) {
         statusBanner.className = "status-banner error";
         statusBanner.innerHTML = `<i class="fas fa-exclamation-circle"></i> <strong>Gagal mengirim aspirasi.</strong> Periksa koneksi internetmu lalu coba tekan tombol kirim lagi.`;
@@ -578,7 +606,7 @@
       }
     }
 
-    renderKategori();
+    initKategori();
   </script>
 </body>
 </html>

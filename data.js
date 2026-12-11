@@ -355,7 +355,7 @@ const SITE_DATA = {
 };
 
 // =========================================================================
-// FUNGSI GLOBAL UNTUK RENDER NAVBAR, BOTTOM TAB BAR HP & FOOTER
+// FUNGSI GLOBAL UNTUK RENDER NAVBAR, FLOATING BOTTOM TAB BAR HP & FOOTER
 // =========================================================================
 function renderLayout(activePage) {
   const { identitas } = SITE_DATA;
@@ -378,7 +378,7 @@ function renderLayout(activePage) {
     `;
   }
 
-  // Bottom Tab Bar khusus layar HP (ditempel langsung ke body agar position:fixed & backdrop-blur stabil)
+  // Floating Bottom Tab Bar khusus layar HP
   let bottomNavEl = document.getElementById("mobileBottomNav");
   if (!bottomNavEl) {
     bottomNavEl = document.createElement("nav");
@@ -468,34 +468,42 @@ function renderLayout(activePage) {
 }
 
 // =========================================================================
-// HIDE ON SCROLL UNTUK NAVBAR & BOTTOM TAB BAR HP
+// SMOOTH HIDE ON SCROLL UNTUK NAVBAR & FLOATING BOTTOM TAB BAR HP
 // =========================================================================
 function initHideOnScrollNav() {
   if (window._hideNavInitialized) return;
   window._hideNavInitialized = true;
 
-  let lastScrollY = window.scrollY || 0;
+  let lastScrollY = Math.max(0, window.scrollY || 0);
   let ticking = false;
 
   function updateNavVisibility() {
-    const currentScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+    const currentScrollY = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
     const header = document.getElementById("navbar");
     const bottomNav = document.getElementById("mobileBottomNav");
+    const delta = currentScrollY - lastScrollY;
 
     if (window.innerWidth <= 768) {
-      if (currentScrollY > lastScrollY && currentScrollY > 75) {
-        if (header) header.classList.add("nav-hidden");
-        if (bottomNav) bottomNav.classList.add("nav-hidden");
-      } else if (currentScrollY < lastScrollY || currentScrollY <= 50) {
+      if (currentScrollY <= 50) {
         if (header) header.classList.remove("nav-hidden");
         if (bottomNav) bottomNav.classList.remove("nav-hidden");
+        lastScrollY = currentScrollY;
+      } else if (Math.abs(delta) >= 10) {
+        if (delta > 0 && currentScrollY > 80) {
+          if (header) header.classList.add("nav-hidden");
+          if (bottomNav) bottomNav.classList.add("nav-hidden");
+        } else if (delta < 0) {
+          if (header) header.classList.remove("nav-hidden");
+          if (bottomNav) bottomNav.classList.remove("nav-hidden");
+        }
+        lastScrollY = currentScrollY;
       }
     } else {
       if (header) header.classList.remove("nav-hidden");
       if (bottomNav) bottomNav.classList.remove("nav-hidden");
+      lastScrollY = currentScrollY;
     }
 
-    lastScrollY = Math.max(0, currentScrollY);
     ticking = false;
   }
 
