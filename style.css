@@ -30,24 +30,6 @@ body {
 
 main {
   flex: 1;
-  animation: pageContentFade 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  transition: opacity 0.16s ease, transform 0.16s ease;
-}
-
-main.page-leaving {
-  opacity: 0.35;
-  transform: translateY(4px);
-}
-
-@keyframes pageContentFade {
-  from {
-    opacity: 0.65;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .container {
@@ -773,12 +755,12 @@ html.lenis, html.lenis body {
     font-size: 1.45rem !important;
   }
 
-  /* 2. Top Header & Floating Bottom Tab Bar HP (Backdrop Blur + Smooth Hide on Scroll) */
+  /* 2. Top Header & Floating Bottom Tab Bar HP (Ringan untuk GPU HP) */
   header {
-    background: rgba(255, 255, 255, 0.82) !important;
-    backdrop-filter: blur(18px) !important;
-    -webkit-backdrop-filter: blur(18px) !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.6);
+    background: rgba(255, 255, 255, 0.96) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
   }
 
   header.nav-hidden {
@@ -818,9 +800,9 @@ html.lenis, html.lenis body {
     z-index: 1500;
     padding: 7px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 1px solid rgba(255, 255, 255, 0.9);
     box-shadow: 0 12px 32px rgba(0, 0, 45, 0.28), 0 2px 8px rgba(0, 0, 0, 0.08);
     will-change: transform, opacity;
@@ -865,6 +847,10 @@ html.lenis, html.lenis body {
 
   .mobile-bottom-nav a:active {
     transform: scale(0.93);
+  }
+
+  .card {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06) !important;
   }
 
   /* 3. Hero Banner & Page Header */
@@ -982,177 +968,5 @@ html.lenis, html.lenis body {
   .footer-bottom {
     padding: 10px 16px 92px !important;
     font-size: 0.8rem !important;
-  }
-}
-
-/* =========================================================================
-   SKELETON SHIMMER (GPU-ACCELERATED & RINGAN DI HP)
-   ========================================================================= */
-@keyframes shimmerSweep {
-  0% {
-    transform: translate3d(-100%, 0, 0);
-  }
-  100% {
-    transform: translate3d(100%, 0, 0);
-  }
-}
-
-.skeleton-shimmer {
-  position: relative;
-  overflow: hidden;
-  background: #e2e8f0;
-}
-
-.skeleton-shimmer::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translate3d(-100%, 0, 0);
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.7) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  animation: shimmerSweep 1.2s infinite ease-in-out;
-  will-change: transform;
-  pointer-events: none;
-}
-
-/* Pembungkus Foto Pengurus & Banner Sekbid */
-.img-skeleton-wrap {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-}
-
-.pengurus-skeleton-wrap {
-  border-radius: 10px;
-  margin-bottom: 16px;
-  border: 3px solid rgba(0, 0, 128, 0.18);
-}
-
-.banner-skeleton-wrap {
-  max-width: 760px;
-  border-radius: var(--radius);
-  margin: 0 auto 30px;
-  box-shadow: var(--shadow);
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.img-skeleton-wrap img {
-  width: 100% !important;
-  height: 100% !important;
-  margin: 0 !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-
-.img-skeleton-wrap.loaded {
-  background: transparent;
-}
-
-.img-skeleton-wrap.loaded::after {
-  animation: none;
-  display: none;
-}
-
-.img-skeleton-wrap.loaded img {
-  opacity: 1;
-}
-
-/* Kerangka Shimmer Saat Pindah Halaman / Buka Sekbid */
-.nav-skeleton-view {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 950;
-  background: linear-gradient(180deg, var(--primary) 0%, #00004d 100%);
-  padding: 82px 16px 96px;
-  overflow: hidden;
-}
-
-.nav-skeleton-view.show {
-  display: block;
-}
-
-.nav-skeleton-inner {
-  max-width: 1140px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.sk-banner {
-  height: 170px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.sk-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
-}
-
-.sk-card {
-  background: #ffffff;
-  border-radius: 12px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.sk-thumb {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: 8px;
-}
-
-.sk-line {
-  height: 13px;
-  border-radius: 6px;
-  width: 80%;
-}
-
-.sk-line.short {
-  width: 52%;
-  height: 11px;
-}
-
-@media (max-width: 768px) {
-  /* Ringankan GPU HP di atas banyak kartu */
-  header {
-    background: rgba(255, 255, 255, 0.96) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-  }
-
-  .mobile-bottom-nav {
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-  }
-
-  .card {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06) !important;
-  }
-
-  .pengurus-skeleton-wrap {
-    border-radius: 6px;
-    margin-bottom: 5px;
-    border-width: 2px;
-  }
-
-  .sk-grid {
-    grid-template-columns: 1fr;
   }
 }
