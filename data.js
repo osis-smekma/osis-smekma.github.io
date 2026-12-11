@@ -272,7 +272,7 @@ const SITE_DATA = {
           { ikon: "fa-code", judul: "Membuat website", deskripsi: "" },
           { ikon: "fa-magic", judul: "Membuat poster hari-hari besar", deskripsi: "" },
           { ikon: "fa-video", judul: "Membuat konten", deskripsi: "" },
-          { ikon: "fa-envelope-open-text", judul: "Membuat halaman aspirasi", deskripsi: "" }
+          { ikon: "fa-envelope-open-text", judul: "Membuat kotak aspirasi", deskripsi: "" }
         ]
       },
       {
@@ -355,7 +355,7 @@ const SITE_DATA = {
 };
 
 // =========================================================================
-// PREFETCH HALAMAN OTOMATIS AGAR PINDAH TAB INSTAN TANPA LOADING LAMA
+// PREFETCH HALAMAN OTOMATIS AGAR PINDAH TAB INSTAN
 // =========================================================================
 function prefetchPages() {
   if (window._pagesPrefetched) return;
@@ -372,12 +372,110 @@ function prefetchPages() {
 }
 
 // =========================================================================
+// SKELETON SHIMMER OTOMATIS UNTUK FOTO & TRANSISI HALAMAN
+// =========================================================================
+function showPageSkeleton() {
+  let skView = document.getElementById("navSkeletonView");
+  if (!skView) {
+    skView = document.createElement("div");
+    skView.id = "navSkeletonView";
+    skView.className = "nav-skeleton-view";
+    skView.innerHTML = `
+      <div class="nav-skeleton-inner">
+        <div class="sk-banner skeleton-shimmer"></div>
+        <div class="sk-grid">
+          <div class="sk-card">
+            <div class="sk-thumb skeleton-shimmer"></div>
+            <div class="sk-line skeleton-shimmer"></div>
+            <div class="sk-line short skeleton-shimmer"></div>
+          </div>
+          <div class="sk-card">
+            <div class="sk-thumb skeleton-shimmer"></div>
+            <div class="sk-line skeleton-shimmer"></div>
+            <div class="sk-line short skeleton-shimmer"></div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(skView);
+  }
+  skView.classList.add("show");
+}
+
+function applyImageSkeletons(root = document) {
+  const images = root.querySelectorAll(".pengurus-card img, img.divisi-banner-img");
+  images.forEach((img) => {
+    if (img.dataset.skeletonApplied === "1") return;
+    img.dataset.skeletonApplied = "1";
+
+    const isBanner = img.classList.contains("divisi-banner-img");
+    img.decoding = "async";
+    if (!isBanner) {
+      img.loading = "lazy";
+    }
+
+    const wrap = document.createElement("div");
+    wrap.className = `img-skeleton-wrap skeleton-shimmer ${
+      isBanner ? "banner-skeleton-wrap" : "pengurus-skeleton-wrap"
+    }`;
+
+    img.parentNode.insertBefore(wrap, img);
+    wrap.appendChild(img);
+
+    const markLoaded = () => wrap.classList.add("loaded");
+    if (img.complete && img.naturalWidth > 0) {
+      markLoaded();
+    } else {
+      img.addEventListener("load", markLoaded, { once: true });
+      img.addEventListener("error", markLoaded, { once: true });
+    }
+  });
+}
+
+function initSkeletonObserver() {
+  if (window._skeletonObserverInit) return;
+  window._skeletonObserverInit = true;
+
+  applyImageSkeletons();
+
+  const observer = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      if (m.addedNodes.length > 0) {
+        applyImageSkeletons();
+        break;
+      }
+    }
+  });
+
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  // Aktifkan skeleton saat kartu Sekbid diklik
+  document.addEventListener("click", (e) => {
+    const sekbidLink = e.target.closest("a.divisi-card");
+    if (sekbidLink && sekbidLink.href) {
+      e.preventDefault();
+      showPageSkeleton();
+      window.location.href = sekbidLink.href;
+    }
+  });
+
+  // Sembunyikan kembali kerangka skeleton jika user menekan tombol Back HP
+  window.addEventListener("pageshow", () => {
+    const skView = document.getElementById("navSkeletonView");
+    if (skView) skView.classList.remove("show");
+  });
+}
+
+// =========================================================================
 // FUNGSI GLOBAL UNTUK RENDER NAVBAR, FLOATING BOTTOM TAB BAR HP & FOOTER
 // =========================================================================
 function renderLayout(activePage) {
   const { identitas } = SITE_DATA;
 
   prefetchPages();
+  initSkeletonObserver();
 
   const navbarEl = document.getElementById("navbar");
   if (navbarEl) {
@@ -397,7 +495,7 @@ function renderLayout(activePage) {
     `;
   }
 
-  // Floating Bottom Tab Bar khusus layar HP dengan respons sentuhan instan
+  // Floating Bottom Tab Bar khusus layar HP
   let bottomNavEl = document.getElementById("mobileBottomNav");
   if (!bottomNavEl) {
     bottomNavEl = document.createElement("nav");
@@ -425,7 +523,7 @@ function renderLayout(activePage) {
     </a>
   `;
 
-  // Respons instan saat tab disentuh + transisi halaman mulus
+  // Klik tab langsung memunculkan skeleton shimmer tanpa delay buatan
   bottomNavEl.querySelectorAll("a").forEach((tabLink) => {
     tabLink.addEventListener("click", (e) => {
       const targetHref = tabLink.getAttribute("href");
@@ -440,13 +538,8 @@ function renderLayout(activePage) {
       e.preventDefault();
       bottomNavEl.querySelectorAll("a").forEach((el) => el.classList.remove("active"));
       tabLink.classList.add("active");
-
-      const mainEl = document.querySelector("main");
-      if (mainEl) mainEl.classList.add("page-leaving");
-
-      setTimeout(() => {
-        window.location.href = targetHref;
-      }, 90);
+      showPageSkeleton();
+      window.location.href = targetHref;
     });
   });
 
@@ -462,7 +555,6 @@ function renderLayout(activePage) {
           <p>${identitas.deskripsiFooter}</p>
         </div>
         <div class="footer-col">
-          <h4>Kontak & Tautan</h4>
           <h4>Kontak & Tautan</h4>
           <ul class="contact-list">
             <li><i class="fas fa-map-marker-alt"></i> <span>${identitas.alamat}</span></li>
@@ -564,7 +656,6 @@ function initHideOnScrollNav() {
 function initAnimations() {
   const isMobile = window.innerWidth <= 768;
 
-  // Jalankan penghitung statistik langsung tanpa menunggu animasi berat
   const statsGrid = document.querySelector("#statsGrid");
   if (statsGrid) {
     document.querySelectorAll(".counter").forEach((counter) => {
@@ -587,7 +678,6 @@ function initAnimations() {
 
   if (typeof gsap === "undefined") return;
 
-  // Di HP gunakan scroll bawaan perangkat (60fps) agar sentuhan tetap ringan & tidak lag
   if (!isMobile && typeof Lenis !== "undefined") {
     const lenis = new Lenis({
       duration: 1.1,
@@ -647,5 +737,6 @@ function initAnimations() {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
+  initSkeletonObserver();
   initAnimations();
 });
