@@ -850,7 +850,7 @@ html.lenis, html.lenis body {
     border-radius: 999px;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+    transition: transform 0.12s ease;
   }
 
   .mobile-bottom-nav a i {

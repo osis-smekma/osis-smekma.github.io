@@ -355,53 +355,240 @@ const SITE_DATA = {
 };
 
 // =========================================================================
-// PREFETCH HALAMAN OTOMATIS AGAR PINDAH TAB INSTAN
+// CACHE HALAMAN DI MEMORI AGAR PINDAH TAB 0ms TANPA RELOAD
 // =========================================================================
-function prefetchPages() {
-  if (window._pagesPrefetched) return;
-  window._pagesPrefetched = true;
+const TAB_PAGES = {
+  "index.html": "beranda",
+  "tentang.html": "tentang",
+  "struktur.html": "struktur",
+  "aspirasi.html": "aspirasi"
+};
 
-  const pages = ["index.html", "tentang.html", "struktur.html", "aspirasi.html"];
-  pages.forEach((href) => {
-    const link = document.createElement("link");
-    link.rel = "prefetch";
-    link.href = href;
-    link.as = "document";
-    document.head.appendChild(link);
+const PAGE_CACHE = new Map();
+const PAGE_INFLIGHT = new Map();
+
+function getPageFileName(urlOrPath) {
+  try {
+    const u = new URL(urlOrPath, window.location.href);
+    const name = u.pathname.split("/").pop();
+    return name || "index.html";
+  } catch (e) {
+    return "index.html";
+  }
+}
+
+function ensureSpaContainer() {
+  let container = document.getElementById("spaPageContainer");
+  if (container) return container;
+
+  const navbarEl = document.getElementById("navbar");
+  const footerEl = document.getElementById("footer");
+  if (!navbarEl || !footerEl) return null;
+
+  container = document.createElement("div");
+  container.id = "spaPageContainer";
+
+  let node = navbarEl.nextSibling;
+  while (node && node !== footerEl) {
+    const next = node.nextSibling;
+    if (node.nodeName !== "SCRIPT") {
+      container.appendChild(node);
+    }
+    node = next;
+  }
+
+  navbarEl.parentNode.insertBefore(container, footerEl);
+  return container;
+}
+
+function parsePageDocument(doc) {
+  const navbar = doc.getElementById("navbar");
+  const footer = doc.getElementById("footer");
+  const holder = document.createElement("div");
+
+  if (navbar && footer) {
+    let node = navbar.nextSibling;
+    while (node && node !== footer) {
+      if (node.nodeName !== "SCRIPT") {
+        holder.appendChild(node.cloneNode(true));
+      }
+      node = node.nextSibling;
+    }
+  } else {
+    const main = doc.querySelector("main");
+    if (main) holder.appendChild(main.cloneNode(true));
+  }
+
+  const scripts = [];
+  doc.querySelectorAll("body script").forEach((s) => {
+    if (!s.src && s.textContent.trim()) {
+      scripts.push(s.textContent);
+    }
+  });
+
+  return {
+    title: doc.title || document.title,
+    contentHTML: holder.innerHTML,
+    scripts
+  };
+}
+
+function fetchPageToCache(fileName) {
+  if (PAGE_CACHE.has(fileName)) {
+    return Promise.resolve(PAGE_CACHE.get(fileName));
+  }
+  if (PAGE_INFLIGHT.has(fileName)) {
+    return PAGE_INFLIGHT.get(fileName);
+  }
+
+  const req = fetch(fileName, { credentials: "same-origin" })
+    .then((res) => {
+      if (!res.ok) throw new Error("Gagal memuat " + fileName);
+      return res.text();
+    })
+    .then((html) => {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, "text/html");
+      const parsed = parsePageDocument(doc);
+      PAGE_CACHE.set(fileName, parsed);
+      PAGE_INFLIGHT.delete(fileName);
+      return parsed;
+    })
+    .catch((err) => {
+      PAGE_INFLIGHT.delete(fileName);
+      throw err;
+    });
+
+  PAGE_INFLIGHT.set(fileName, req);
+  return req;
+}
+
+function preloadOtherTabs(currentFile) {
+  if (window._tabsPreloaded) return;
+  window._tabsPreloaded = true;
+
+  setTimeout(() => {
+    Object.keys(TAB_PAGES).forEach((fileName) => {
+      if (fileName !== currentFile && !PAGE_CACHE.has(fileName)) {
+        fetchPageToCache(fileName).catch(() => {});
+      }
+    });
+  }, 250);
+}
+
+function updateActiveNavUI(activePage) {
+  document.querySelectorAll("#navbar .nav-links a").forEach((a) => {
+    const file = getPageFileName(a.getAttribute("href"));
+    a.classList.toggle("active", TAB_PAGES[file] === activePage);
+  });
+
+  document.querySelectorAll("#mobileBottomNav a").forEach((a) => {
+    a.classList.toggle("active", a.getAttribute("data-page") === activePage);
   });
 }
 
-// =========================================================================
-// SKELETON SHIMMER OTOMATIS UNTUK FOTO & TRANSISI HALAMAN
-// =========================================================================
-function showPageSkeleton() {
-  let skView = document.getElementById("navSkeletonView");
-  if (!skView) {
-    skView = document.createElement("div");
-    skView.id = "navSkeletonView";
-    skView.className = "nav-skeleton-view";
-    skView.innerHTML = `
-      <div class="nav-skeleton-inner">
-        <div class="sk-banner skeleton-shimmer"></div>
-        <div class="sk-grid">
-          <div class="sk-card">
-            <div class="sk-thumb skeleton-shimmer"></div>
-            <div class="sk-line skeleton-shimmer"></div>
-            <div class="sk-line short skeleton-shimmer"></div>
-          </div>
-          <div class="sk-card">
-            <div class="sk-thumb skeleton-shimmer"></div>
-            <div class="sk-line skeleton-shimmer"></div>
-            <div class="sk-line short skeleton-shimmer"></div>
-          </div>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(skView);
+function runPageScripts(scripts) {
+  const origDocAdd = document.addEventListener.bind(document);
+  const origWinAdd = window.addEventListener.bind(window);
+
+  document.addEventListener = function (type, listener, options) {
+    if (type === "DOMContentLoaded") {
+      try { listener(); } catch (e) {}
+      return;
+    }
+    return origDocAdd(type, listener, options);
+  };
+
+  window.addEventListener = function (type, listener, options) {
+    if (type === "DOMContentLoaded" || type === "load") {
+      try { listener(); } catch (e) {}
+      return;
+    }
+    return origWinAdd(type, listener, options);
+  };
+
+  try {
+    scripts.forEach((rawCode) => {
+      const safeCode = rawCode.replace(/^\s*(const|let)\s+/gm, "var ");
+      const scriptEl = document.createElement("script");
+      scriptEl.textContent = safeCode;
+      document.body.appendChild(scriptEl);
+      scriptEl.remove();
+    });
+  } finally {
+    document.addEventListener = origDocAdd;
+    window.addEventListener = origWinAdd;
   }
-  skView.classList.add("show");
 }
 
+function renderInlineSkeleton(container) {
+  container.innerHTML = `
+    <main style="padding: 24px 16px 96px; max-width: 1140px; margin: 0 auto;">
+      <div class="sk-banner skeleton-shimmer" style="margin-bottom: 16px;"></div>
+      <div class="sk-grid">
+        <div class="sk-card">
+          <div class="sk-thumb skeleton-shimmer"></div>
+          <div class="sk-line skeleton-shimmer"></div>
+          <div class="sk-line short skeleton-shimmer"></div>
+        </div>
+        <div class="sk-card">
+          <div class="sk-thumb skeleton-shimmer"></div>
+          <div class="sk-line skeleton-shimmer"></div>
+          <div class="sk-line short skeleton-shimmer"></div>
+        </div>
+      </div>
+    </main>
+  `;
+}
+
+async function navigateToTab(targetHref, pushHistory = true) {
+  const targetFile = getPageFileName(targetHref);
+  const targetPage = TAB_PAGES[targetFile];
+  if (!targetPage) {
+    window.location.href = targetHref;
+    return;
+  }
+
+  const container = ensureSpaContainer();
+  if (!container) {
+    window.location.href = targetHref;
+    return;
+  }
+
+  updateActiveNavUI(targetPage);
+
+  const header = document.getElementById("navbar");
+  const bottomNav = document.getElementById("mobileBottomNav");
+  if (header) header.classList.remove("nav-hidden");
+  if (bottomNav) bottomNav.classList.remove("nav-hidden");
+
+  if (pushHistory) {
+    history.pushState({ fileName: targetFile }, "", targetHref);
+  }
+
+  window.scrollTo({ top: 0, behavior: "auto" });
+
+  let pageData = PAGE_CACHE.get(targetFile);
+  if (!pageData) {
+    renderInlineSkeleton(container);
+    try {
+      pageData = await fetchPageToCache(targetFile);
+    } catch (e) {
+      window.location.href = targetHref;
+      return;
+    }
+  }
+
+  document.title = pageData.title;
+  container.innerHTML = pageData.contentHTML;
+  runPageScripts(pageData.scripts);
+  applyImageSkeletons(container);
+  runCounterAnimation();
+}
+
+// =========================================================================
+// SKELETON SHIMMER RINGAN KHUSUS FOTO 4:3
+// =========================================================================
 function applyImageSkeletons(root = document) {
   const images = root.querySelectorAll(".pengurus-card img, img.divisi-banner-img");
   images.forEach((img) => {
@@ -450,22 +637,6 @@ function initSkeletonObserver() {
   if (document.body) {
     observer.observe(document.body, { childList: true, subtree: true });
   }
-
-  // Aktifkan skeleton saat kartu Sekbid diklik
-  document.addEventListener("click", (e) => {
-    const sekbidLink = e.target.closest("a.divisi-card");
-    if (sekbidLink && sekbidLink.href) {
-      e.preventDefault();
-      showPageSkeleton();
-      window.location.href = sekbidLink.href;
-    }
-  });
-
-  // Sembunyikan kembali kerangka skeleton jika user menekan tombol Back HP
-  window.addEventListener("pageshow", () => {
-    const skView = document.getElementById("navSkeletonView");
-    if (skView) skView.classList.remove("show");
-  });
 }
 
 // =========================================================================
@@ -474,8 +645,22 @@ function initSkeletonObserver() {
 function renderLayout(activePage) {
   const { identitas } = SITE_DATA;
 
-  prefetchPages();
   initSkeletonObserver();
+
+  // Jika sudah pernah dirender, cukup update tab aktif tanpa bongkar DOM
+  if (window._layoutRendered) {
+    updateActiveNavUI(activePage);
+    return;
+  }
+  window._layoutRendered = true;
+
+  const currentFile = getPageFileName(window.location.href);
+  if (!PAGE_CACHE.has(currentFile) && TAB_PAGES[currentFile]) {
+    PAGE_CACHE.set(currentFile, parsePageDocument(document));
+    history.replaceState({ fileName: currentFile }, "", window.location.href);
+  }
+  ensureSpaContainer();
+  preloadOtherTabs(currentFile);
 
   const navbarEl = document.getElementById("navbar");
   if (navbarEl) {
@@ -523,24 +708,37 @@ function renderLayout(activePage) {
     </a>
   `;
 
-  // Klik tab langsung memunculkan skeleton shimmer tanpa delay buatan
-  bottomNavEl.querySelectorAll("a").forEach((tabLink) => {
-    tabLink.addEventListener("click", (e) => {
-      const targetHref = tabLink.getAttribute("href");
-      const targetPage = tabLink.getAttribute("data-page");
+  // Klik tab di bottom bar / navbar pindah instan 0ms tanpa reload
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest("a[href]");
+    if (!link) return;
+    if (link.target === "_blank" || e.metaKey || e.ctrlKey) return;
 
-      if (targetPage === activePage) {
-        e.preventDefault();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        return;
-      }
+    const href = link.getAttribute("href");
+    if (!href || href.startsWith("#") || href.startsWith("http") || href.startsWith("mailto:")) return;
 
-      e.preventDefault();
-      bottomNavEl.querySelectorAll("a").forEach((el) => el.classList.remove("active"));
-      tabLink.classList.add("active");
-      showPageSkeleton();
-      window.location.href = targetHref;
-    });
+    const targetFile = getPageFileName(href);
+    if (!TAB_PAGES[targetFile]) return;
+
+    // Hanya aktifkan mode tanpa reload jika halaman saat ini adalah salah satu dari 4 tab utama
+    const nowFile = getPageFileName(window.location.href);
+    if (!TAB_PAGES[nowFile]) return;
+
+    e.preventDefault();
+    if (targetFile === nowFile) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    navigateToTab(href, true);
+  });
+
+  // Tombol Back / Forward HP juga ikut instan
+  window.addEventListener("popstate", (e) => {
+    const file = (e.state && e.state.fileName) || getPageFileName(window.location.href);
+    if (TAB_PAGES[file]) {
+      navigateToTab(file, false);
+    }
   });
 
   const footerEl = document.getElementById("footer");
@@ -651,30 +849,34 @@ function initHideOnScrollNav() {
 }
 
 // =========================================================================
-// INISIALISASI ANIMASI (RINGAN & CEPAT DI HP, LENIS SMOOTH DI DESKTOP)
+// ANIMASI RINGAN (TANPA MENAHAN SENTUHAN DI HP)
 // =========================================================================
+function runCounterAnimation() {
+  const statsGrid = document.querySelector("#statsGrid");
+  if (!statsGrid) return;
+
+  const isMobile = window.innerWidth <= 768;
+  document.querySelectorAll(".counter").forEach((counter) => {
+    const target = +counter.getAttribute("data-target");
+    if (typeof gsap !== "undefined") {
+      const obj = { val: 0 };
+      gsap.to(obj, {
+        val: target,
+        duration: isMobile ? 0.6 : 1.2,
+        ease: "power2.out",
+        onUpdate: () => {
+          counter.textContent = Math.ceil(obj.val);
+        }
+      });
+    } else {
+      counter.textContent = target;
+    }
+  });
+}
+
 function initAnimations() {
   const isMobile = window.innerWidth <= 768;
-
-  const statsGrid = document.querySelector("#statsGrid");
-  if (statsGrid) {
-    document.querySelectorAll(".counter").forEach((counter) => {
-      const target = +counter.getAttribute("data-target");
-      if (typeof gsap !== "undefined") {
-        const obj = { val: 0 };
-        gsap.to(obj, {
-          val: target,
-          duration: isMobile ? 0.8 : 1.3,
-          ease: "power2.out",
-          onUpdate: () => {
-            counter.textContent = Math.ceil(obj.val);
-          }
-        });
-      } else {
-        counter.textContent = target;
-      }
-    });
-  }
+  runCounterAnimation();
 
   if (typeof gsap === "undefined") return;
 
@@ -695,44 +897,6 @@ function initAnimations() {
     });
     gsap.ticker.lagSmoothing(0);
     window.lenisInstance = lenis;
-  }
-
-  gsap.from(".hero-content > *, .page-header-content > *", {
-    y: isMobile ? 12 : 28,
-    opacity: 0,
-    duration: isMobile ? 0.35 : 0.75,
-    stagger: isMobile ? 0.05 : 0.12,
-    ease: "power2.out",
-    clearProps: "all"
-  });
-
-  if (!isMobile && typeof ScrollTrigger !== "undefined") {
-    const cardContainers = [
-      "#programGrid",
-      "#beritaGrid",
-      "#pengurusIntiGrid",
-      "#sekbidGrid",
-      "#prokerGrid",
-      ".vm-grid"
-    ];
-    cardContainers.forEach((selector) => {
-      const container = document.querySelector(selector);
-      if (container && container.children.length > 0) {
-        gsap.from(container.children, {
-          y: 30,
-          opacity: 0,
-          duration: 0.65,
-          stagger: 0.08,
-          ease: "power3.out",
-          clearProps: "all",
-          scrollTrigger: {
-            trigger: container,
-            start: "top 86%",
-            once: true
-          }
-        });
-      }
-    });
   }
 }
 
