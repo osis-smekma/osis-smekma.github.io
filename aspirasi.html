@@ -13,6 +13,10 @@
       gap: 1.1rem;
       margin-bottom: 1.2rem;
     }
+    .kategori-item {
+      display: flex;
+      flex-direction: column;
+    }
     .kategori-card {
       background: #ffffff;
       border: 2px solid #e2e8f0;
@@ -24,6 +28,7 @@
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
+      flex: 1;
       opacity: 1 !important;
       transform: none !important;
       user-select: none;
@@ -84,8 +89,9 @@
       line-height: 1.45;
     }
 
-    /* Kotak Detail Pengertian & Contoh (Tersembunyi di awal, turun saat dipilih, naik lagi saat dibatalkan) */
-    .detail-kategori-box {
+    /* Kotak Detail Pengertian (Desktop: di bawah 4 kolom | HP: langsung di bawah kartu yang diklik) */
+    .detail-kategori-box,
+    .detail-kategori-inline {
       background: #f8fafc;
       border-left: 4px solid #1d4ed8;
       border-radius: 12px;
@@ -96,16 +102,18 @@
       max-height: 0;
       opacity: 0;
       padding: 0 1.6rem;
-      margin-bottom: 0.8rem;
       border-width: 0;
-      transform: translateY(-14px);
+      transform: translateY(-10px);
       pointer-events: none;
       transition:
-        max-height 0.4s cubic-bezier(0.25, 1, 0.5, 1),
-        opacity 0.28s ease,
-        transform 0.36s cubic-bezier(0.25, 1, 0.5, 1),
-        padding 0.36s ease,
-        margin-bottom 0.36s ease;
+        max-height 0.38s cubic-bezier(0.25, 1, 0.5, 1),
+        opacity 0.26s ease,
+        transform 0.34s cubic-bezier(0.25, 1, 0.5, 1),
+        padding 0.34s ease,
+        margin 0.34s ease;
+    }
+    .detail-kategori-box {
+      margin-bottom: 0.8rem;
     }
     .detail-kategori-box.open {
       opacity: 1;
@@ -115,23 +123,28 @@
       transform: translateY(0);
       pointer-events: auto;
     }
-    .detail-kategori-box h4 {
+    .detail-kategori-inline {
+      display: none;
+    }
+    .detail-kategori-box h4,
+    .detail-kategori-inline h4 {
       margin: 0 0 0.45rem;
       color: #1e3a8a;
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       display: flex;
       align-items: center;
       gap: 0.5rem;
     }
-    .detail-kategori-box p.pengertian {
+    .detail-kategori-box p.pengertian,
+    .detail-kategori-inline p.pengertian {
       margin: 0 0 0.85rem;
       color: #334155;
-      font-size: 0.95rem;
+      font-size: 0.93rem;
       line-height: 1.55;
     }
     .contoh-title {
       font-weight: 700;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: #0f172a;
       margin-bottom: 0.4rem;
       display: block;
@@ -140,7 +153,7 @@
       margin: 0;
       padding-left: 1.25rem;
       color: #475569;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 0.35rem 1.5rem;
@@ -278,20 +291,31 @@
       color: #991b1b;
     }
 
-    /* Penyesuaian Responsif Layar HP */
-    @media (max-width: 600px) {
+    /* Penyesuaian Responsif Layar HP: Pengertian muncul tepat di bawah pilihan */
+    @media (max-width: 768px) {
       .kategori-grid {
         grid-template-columns: 1fr;
         gap: 0.85rem;
+        margin-bottom: 1.6rem;
       }
       .kategori-card {
         padding: 1.1rem;
       }
       .detail-kategori-box {
-        padding: 0 1.15rem;
+        display: none !important;
       }
-      .detail-kategori-box.open {
+      .detail-kategori-inline {
+        display: block;
+        padding: 0 1.15rem;
+        margin-top: 0;
+      }
+      .detail-kategori-inline.open {
+        opacity: 1;
         padding: 1.1rem 1.15rem;
+        margin-top: 0.55rem;
+        border-width: 1px 1px 1px 4px;
+        transform: translateY(0);
+        pointer-events: auto;
       }
       .contoh-list {
         grid-template-columns: 1fr;
@@ -331,7 +355,7 @@
       <h2 class="section-title" style="color: #ffffff;">1. Pilih Kategori Aspirasi</h2>
       <div class="kategori-grid" id="kanalAspirasiGrid"></div>
 
-      <!-- Kotak Pengertian & Contoh Kategori Terpilih -->
+      <!-- Kotak Pengertian & Contoh (Tampilan Desktop di bawah 4 kartu) -->
       <div class="detail-kategori-box" id="detailKategoriBox"></div>
 
       <!-- Formulir Aspirasi -->
@@ -389,7 +413,6 @@
     const { identitas, aspirasi } = SITE_DATA;
     let indexTerpilih = null;
 
-    // Header background
     const headerEl = document.getElementById("aspirasiHeader");
     if (headerEl && aspirasi.headerBg) {
       headerEl.style.backgroundImage = `url('${aspirasi.headerBg}')`;
@@ -398,10 +421,20 @@
       document.getElementById("aspirasiSubjudul").textContent = aspirasi.subjudul;
     }
 
-    // Tampilkan info tujuan di bawah tombol
     const infoTujuanEl = document.getElementById("infoTujuanText");
     if (infoTujuanEl) {
       infoTujuanEl.innerHTML = `Aspirasi dikirim secara otomatis dan aman (termasuk mode anonim) ke sistem pengurus <strong>${identitas.namaSingkat}</strong>.`;
+    }
+
+    function buatKontenPengertian(item) {
+      return `
+        <h4><i class="fas ${item.ikon}"></i> Pengertian: ${item.judul}</h4>
+        <p class="pengertian">${item.pengertian}</p>
+        <span class="contoh-title">Contoh hal yang termasuk dalam kategori ini:</span>
+        <ul class="contoh-list">
+          ${item.contoh.map(c => `<li>${c}</li>`).join("")}
+        </ul>
+      `;
     }
 
     function renderKategori() {
@@ -411,26 +444,36 @@
 
       if (!kanalGrid || !aspirasi.kanal) return;
 
-      kanalGrid.innerHTML = aspirasi.kanal.map((item, idx) => `
-        <div class="kategori-card ${idx === indexTerpilih ? 'active' : ''}" onclick="pilihKategori(${idx})">
-          <span class="badge-pilih">${idx === indexTerpilih ? 'Terpilih' : 'Pilih'}</span>
-          <div class="kategori-icon"><i class="fas ${item.ikon}"></i></div>
-          <h3>${item.judul}</h3>
-          <p>${item.ringkasan}</p>
-        </div>
-      `).join("");
+      kanalGrid.innerHTML = aspirasi.kanal.map((item, idx) => {
+        const isAktif = idx === indexTerpilih;
+        return `
+          <div class="kategori-item">
+            <div class="kategori-card ${isAktif ? 'active' : ''}" onclick="pilihKategori(${idx})">
+              <span class="badge-pilih">${isAktif ? 'Terpilih' : 'Pilih'}</span>
+              <div class="kategori-icon"><i class="fas ${item.ikon}"></i></div>
+              <h3>${item.judul}</h3>
+              <p>${item.ringkasan}</p>
+            </div>
+            <div class="detail-kategori-inline ${isAktif ? 'open' : ''}" id="detailInline-${idx}">
+              ${isAktif ? buatKontenPengertian(item) : ''}
+            </div>
+          </div>
+        `;
+      }).join("");
 
       const aktif = indexTerpilih !== null ? aspirasi.kanal[indexTerpilih] : null;
 
+      // Update tinggi kotak inline di HP
+      if (indexTerpilih !== null) {
+        const inlineEl = document.getElementById(`detailInline-${indexTerpilih}`);
+        if (inlineEl) {
+          inlineEl.style.maxHeight = (inlineEl.scrollHeight + 56) + "px";
+        }
+      }
+
+      // Update kotak bawah di Desktop
       if (aktif && detailBox) {
-        detailBox.innerHTML = `
-          <h4><i class="fas ${aktif.ikon}"></i> Pengertian: ${aktif.judul}</h4>
-          <p class="pengertian">${aktif.pengertian}</p>
-          <span class="contoh-title">Contoh hal yang termasuk dalam kategori ini:</span>
-          <ul class="contoh-list">
-            ${aktif.contoh.map(c => `<li>${c}</li>`).join("")}
-          </ul>
-        `;
+        detailBox.innerHTML = buatKontenPengertian(aktif);
         detailBox.classList.add("open");
         detailBox.style.maxHeight = (detailBox.scrollHeight + 56) + "px";
       } else if (detailBox) {
@@ -440,7 +483,7 @@
           if (indexTerpilih === null) {
             detailBox.innerHTML = "";
           }
-        }, 400);
+        }, 380);
       }
 
       if (inputKategori) {
@@ -449,15 +492,14 @@
     }
 
     function pilihKategori(idx) {
-      // Klik kartu yang sama akan membatalkan pilihan dan menutup kotak pengertian ke atas
       indexTerpilih = (indexTerpilih === idx) ? null : idx;
       renderKategori();
 
       if (indexTerpilih !== null && window.innerWidth <= 768) {
-        const detailBox = document.getElementById("detailKategoriBox");
-        if (detailBox) {
+        const inlineEl = document.getElementById(`detailInline-${indexTerpilih}`);
+        if (inlineEl) {
           setTimeout(() => {
-            detailBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            inlineEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
           }, 120);
         }
       }
@@ -466,9 +508,9 @@
     window.addEventListener("resize", () => {
       if (indexTerpilih !== null) {
         const detailBox = document.getElementById("detailKategoriBox");
-        if (detailBox) {
-          detailBox.style.maxHeight = (detailBox.scrollHeight + 56) + "px";
-        }
+        if (detailBox) detailBox.style.maxHeight = (detailBox.scrollHeight + 56) + "px";
+        const inlineEl = document.getElementById(`detailInline-${indexTerpilih}`);
+        if (inlineEl) inlineEl.style.maxHeight = (inlineEl.scrollHeight + 56) + "px";
       }
     });
 

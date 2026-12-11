@@ -3,7 +3,7 @@ const SITE_DATA = {
   identitas: {
     namaSingkat: "OSIS SMEKMA",
     namaLengkap: "Organisasi Siswa Intra Sekolah SMK Negeri 1 Martapura",
-    deskripsiFooter: "Organisasi Siswa Intra Sekolah SMK Negeri 1 Martapura (OSIS) merupakan wadah bagi seluruh siswa untuk mengembangkan potensi, kreativitas, kepemimpinan, dan aspirasi melalui berbagai kegiatan serta program kerja yang inovatif demi mewujudkan lingkungan sekolah yang aktif, inspiratif, dan berprestasi.",
+    deskripsiFooter: "Wadah resmi aspirasi, kreativitas, dan pengembangan kepemimpinan siswa SMK Negeri 1 Martapura.",
     logoUrl: "img/logo-osis.PNG",
     alamat: "Jl. Pendidikan / Jl. Sekumpul No. 79, Mentaos, Kec. Martapura, Kab. Banjar, Kalimantan Selatan 70614",
     kontak: [
@@ -355,7 +355,7 @@ const SITE_DATA = {
 };
 
 // =========================================================================
-// FUNGSI GLOBAL UNTUK RENDER NAVBAR & FOOTER DI SEMUA HALAMAN
+// FUNGSI GLOBAL UNTUK RENDER NAVBAR, BOTTOM TAB BAR HP & FOOTER
 // =========================================================================
 function renderLayout(activePage) {
   const { identitas } = SITE_DATA;
@@ -368,9 +368,6 @@ function renderLayout(activePage) {
           <img src="${identitas.logoUrl}" alt="Logo ${identitas.namaSingkat}">
           <span>${identitas.namaSingkat}</span>
         </a>
-        <button class="menu-toggle" aria-label="Buka Menu" onclick="document.querySelector('.nav-links').classList.toggle('show')">
-          <i class="fas fa-bars"></i>
-        </button>
         <ul class="nav-links">
           <li><a href="index.html" class="${activePage === 'beranda' ? 'active' : ''}"><i class="fas fa-home"></i> Beranda</a></li>
           <li><a href="tentang.html" class="${activePage === 'tentang' ? 'active' : ''}"><i class="fas fa-info-circle"></i> Tentang Kami</a></li>
@@ -380,6 +377,34 @@ function renderLayout(activePage) {
       </div>
     `;
   }
+
+  // Bottom Tab Bar khusus layar HP (ditempel langsung ke body agar position:fixed & backdrop-blur stabil)
+  let bottomNavEl = document.getElementById("mobileBottomNav");
+  if (!bottomNavEl) {
+    bottomNavEl = document.createElement("nav");
+    bottomNavEl.id = "mobileBottomNav";
+    bottomNavEl.className = "mobile-bottom-nav";
+    bottomNavEl.setAttribute("aria-label", "Navigasi Utama HP");
+    document.body.appendChild(bottomNavEl);
+  }
+  bottomNavEl.innerHTML = `
+    <a href="index.html" class="${activePage === 'beranda' ? 'active' : ''}">
+      <i class="fas fa-home"></i>
+      <span>Beranda</span>
+    </a>
+    <a href="tentang.html" class="${activePage === 'tentang' ? 'active' : ''}">
+      <i class="fas fa-info-circle"></i>
+      <span>Tentang</span>
+    </a>
+    <a href="struktur.html" class="${activePage === 'struktur' ? 'active' : ''}">
+      <i class="fas fa-sitemap"></i>
+      <span>Struktur</span>
+    </a>
+    <a href="aspirasi.html" class="${activePage === 'aspirasi' ? 'active' : ''}">
+      <i class="fas fa-bullhorn"></i>
+      <span>Aspirasi</span>
+    </a>
+  `;
 
   const footerEl = document.getElementById("footer");
   if (footerEl) {
@@ -396,14 +421,16 @@ function renderLayout(activePage) {
           <h4>Kontak & Tautan</h4>
           <ul class="contact-list">
             <li><i class="fas fa-map-marker-alt"></i> <span>${identitas.alamat}</span></li>
-            ${identitas.kontak.map(cp => `
-              <li>
-                <i class="fab fa-whatsapp"></i>
-                <a href="https://wa.me/${cp.wa}" target="_blank" rel="noopener" style="color: #ffffff; text-decoration: none;">
-                  ${cp.nama}: ${cp.nomor}
-                </a>
-              </li>
-            `).join('')}
+            <li>
+              <i class="fab fa-whatsapp"></i>
+              <span>
+                ${identitas.kontak.map(cp => `
+                  <a href="https://wa.me/${cp.wa}" target="_blank" rel="noopener" style="color: #ffffff; text-decoration: none;">
+                    ${cp.nama} (${cp.nomor})
+                  </a>
+                `).join(' &bull; ')}
+              </span>
+            </li>
             ${identitas.email && identitas.email !== "-" ? `
               <li>
                 <i class="fas fa-envelope"></i>
@@ -436,6 +463,48 @@ function renderLayout(activePage) {
       </div>
     `;
   }
+
+  initHideOnScrollNav();
+}
+
+// =========================================================================
+// HIDE ON SCROLL UNTUK NAVBAR & BOTTOM TAB BAR HP
+// =========================================================================
+function initHideOnScrollNav() {
+  if (window._hideNavInitialized) return;
+  window._hideNavInitialized = true;
+
+  let lastScrollY = window.scrollY || 0;
+  let ticking = false;
+
+  function updateNavVisibility() {
+    const currentScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+    const header = document.getElementById("navbar");
+    const bottomNav = document.getElementById("mobileBottomNav");
+
+    if (window.innerWidth <= 768) {
+      if (currentScrollY > lastScrollY && currentScrollY > 75) {
+        if (header) header.classList.add("nav-hidden");
+        if (bottomNav) bottomNav.classList.add("nav-hidden");
+      } else if (currentScrollY < lastScrollY || currentScrollY <= 50) {
+        if (header) header.classList.remove("nav-hidden");
+        if (bottomNav) bottomNav.classList.remove("nav-hidden");
+      }
+    } else {
+      if (header) header.classList.remove("nav-hidden");
+      if (bottomNav) bottomNav.classList.remove("nav-hidden");
+    }
+
+    lastScrollY = Math.max(0, currentScrollY);
+    ticking = false;
+  }
+
+  window.addEventListener("scroll", () => {
+    if (!ticking) {
+      window.requestAnimationFrame(updateNavVisibility);
+      ticking = true;
+    }
+  }, { passive: true });
 }
 
 // =========================================================================
