@@ -355,7 +355,7 @@ const SITE_DATA = {
 };
 
 // =========================================================================
-// RENDER NAVBAR, BOTTOM BAR HP & FOOTER (RINGAN & MURNI HTML/JS)
+// FUNGSI GLOBAL UNTUK RENDER NAVBAR, FLOATING BOTTOM TAB BAR HP & FOOTER
 // =========================================================================
 function renderLayout(activePage) {
   const { identitas } = SITE_DATA;
@@ -378,6 +378,7 @@ function renderLayout(activePage) {
     `;
   }
 
+  // Floating Bottom Tab Bar khusus layar HP
   let bottomNavEl = document.getElementById("mobileBottomNav");
   if (!bottomNavEl) {
     bottomNavEl = document.createElement("nav");
@@ -465,7 +466,7 @@ function renderLayout(activePage) {
 }
 
 // =========================================================================
-// HIDE ON SCROLL NAVBAR & BOTTOM BAR HP
+// SMOOTH HIDE ON SCROLL UNTUK NAVBAR & FLOATING BOTTOM TAB BAR HP
 // =========================================================================
 function initHideOnScrollNav() {
   if (window._hideNavInitialized) return;
@@ -513,23 +514,99 @@ function initHideOnScrollNav() {
 }
 
 // =========================================================================
-// STATISTIK & SCROLL DESKTOP
+// INISIALISASI ANIMASI MASUK & HITUNG ANGKA (LENIS KHUSUS DESKTOP)
 // =========================================================================
 function initAnimations() {
-  document.querySelectorAll(".counter").forEach((counter) => {
-    counter.textContent = counter.getAttribute("data-target");
-  });
+  if (typeof gsap === "undefined") {
+    document.querySelectorAll(".counter").forEach((counter) => {
+      counter.textContent = counter.getAttribute("data-target");
+    });
+    return;
+  }
 
-  if (window.innerWidth > 768 && typeof Lenis !== "undefined" && typeof gsap !== "undefined") {
+  if (typeof ScrollTrigger !== "undefined") {
+    gsap.registerPlugin(ScrollTrigger);
+  }
+
+  // Lenis smooth scroll hanya aktif di desktop agar scroll HP tetap ringan
+  if (window.innerWidth > 768 && typeof Lenis !== "undefined") {
     const lenis = new Lenis({
       duration: 1.1,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true
     });
+
+    if (typeof ScrollTrigger !== "undefined") {
+      lenis.on("scroll", ScrollTrigger.update);
+    }
+
     gsap.ticker.add((time) => {
       lenis.raf(time * 1000);
     });
     gsap.ticker.lagSmoothing(0);
+    window.lenisInstance = lenis;
+  }
+
+  // 1. Animasi masuk judul hero & header halaman
+  gsap.from(".hero-content > *, .page-header-content > *", {
+    y: 28,
+    opacity: 0,
+    duration: 0.75,
+    stagger: 0.12,
+    ease: "power2.out",
+    clearProps: "all"
+  });
+
+  if (typeof ScrollTrigger !== "undefined") {
+    // 2. Animasi masuk kartu-kartu
+    const cardContainers = [
+      "#programGrid",
+      "#beritaGrid",
+      "#pengurusIntiGrid",
+      "#sekbidGrid",
+      "#prokerGrid",
+      ".vm-grid"
+    ];
+    cardContainers.forEach((selector) => {
+      const container = document.querySelector(selector);
+      if (container && container.children.length > 0) {
+        gsap.from(container.children, {
+          y: 30,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "all",
+          scrollTrigger: {
+            trigger: container,
+            start: "top 86%",
+            once: true
+          }
+        });
+      }
+    });
+
+    // 3. Animasi hitung angka statistik
+    const statsGrid = document.querySelector("#statsGrid");
+    if (statsGrid) {
+      document.querySelectorAll(".counter").forEach((counter) => {
+        const target = +counter.getAttribute("data-target");
+        const obj = { val: 0 };
+        gsap.to(obj, {
+          val: target,
+          duration: 1.3,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: statsGrid,
+            start: "top 88%",
+            once: true
+          },
+          onUpdate: () => {
+            counter.textContent = Math.ceil(obj.val);
+          }
+        });
+      });
+    }
   }
 }
 
