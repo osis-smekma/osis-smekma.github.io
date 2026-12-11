@@ -355,10 +355,29 @@ const SITE_DATA = {
 };
 
 // =========================================================================
+// PREFETCH HALAMAN OTOMATIS AGAR PINDAH TAB INSTAN TANPA LOADING LAMA
+// =========================================================================
+function prefetchPages() {
+  if (window._pagesPrefetched) return;
+  window._pagesPrefetched = true;
+
+  const pages = ["index.html", "tentang.html", "struktur.html", "aspirasi.html"];
+  pages.forEach((href) => {
+    const link = document.createElement("link");
+    link.rel = "prefetch";
+    link.href = href;
+    link.as = "document";
+    document.head.appendChild(link);
+  });
+}
+
+// =========================================================================
 // FUNGSI GLOBAL UNTUK RENDER NAVBAR, FLOATING BOTTOM TAB BAR HP & FOOTER
 // =========================================================================
 function renderLayout(activePage) {
   const { identitas } = SITE_DATA;
+
+  prefetchPages();
 
   const navbarEl = document.getElementById("navbar");
   if (navbarEl) {
@@ -378,7 +397,7 @@ function renderLayout(activePage) {
     `;
   }
 
-  // Floating Bottom Tab Bar khusus layar HP
+  // Floating Bottom Tab Bar khusus layar HP dengan respons sentuhan instan
   let bottomNavEl = document.getElementById("mobileBottomNav");
   if (!bottomNavEl) {
     bottomNavEl = document.createElement("nav");
@@ -388,23 +407,48 @@ function renderLayout(activePage) {
     document.body.appendChild(bottomNavEl);
   }
   bottomNavEl.innerHTML = `
-    <a href="index.html" class="${activePage === 'beranda' ? 'active' : ''}">
+    <a href="index.html" data-page="beranda" class="${activePage === 'beranda' ? 'active' : ''}">
       <i class="fas fa-home"></i>
       <span>Beranda</span>
     </a>
-    <a href="tentang.html" class="${activePage === 'tentang' ? 'active' : ''}">
+    <a href="tentang.html" data-page="tentang" class="${activePage === 'tentang' ? 'active' : ''}">
       <i class="fas fa-info-circle"></i>
       <span>Tentang</span>
     </a>
-    <a href="struktur.html" class="${activePage === 'struktur' ? 'active' : ''}">
+    <a href="struktur.html" data-page="struktur" class="${activePage === 'struktur' ? 'active' : ''}">
       <i class="fas fa-sitemap"></i>
       <span>Struktur</span>
     </a>
-    <a href="aspirasi.html" class="${activePage === 'aspirasi' ? 'active' : ''}">
+    <a href="aspirasi.html" data-page="aspirasi" class="${activePage === 'aspirasi' ? 'active' : ''}">
       <i class="fas fa-bullhorn"></i>
       <span>Aspirasi</span>
     </a>
   `;
+
+  // Respons instan saat tab disentuh + transisi halaman mulus
+  bottomNavEl.querySelectorAll("a").forEach((tabLink) => {
+    tabLink.addEventListener("click", (e) => {
+      const targetHref = tabLink.getAttribute("href");
+      const targetPage = tabLink.getAttribute("data-page");
+
+      if (targetPage === activePage) {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      e.preventDefault();
+      bottomNavEl.querySelectorAll("a").forEach((el) => el.classList.remove("active"));
+      tabLink.classList.add("active");
+
+      const mainEl = document.querySelector("main");
+      if (mainEl) mainEl.classList.add("page-leaving");
+
+      setTimeout(() => {
+        window.location.href = targetHref;
+      }, 90);
+    });
+  });
 
   const footerEl = document.getElementById("footer");
   if (footerEl) {
@@ -516,108 +560,93 @@ function initHideOnScrollNav() {
 }
 
 // =========================================================================
-// INISIALISASI LENIS SMOOTH SCROLL + GSAP & SCROLLTRIGGER
+// INISIALISASI ANIMASI (RINGAN & CEPAT DI HP, LENIS SMOOTH DI DESKTOP)
 // =========================================================================
 function initAnimations() {
-  if (typeof Lenis === "undefined" || typeof gsap === "undefined") return;
+  const isMobile = window.innerWidth <= 768;
 
-  const lenis = new Lenis({
-    duration: 1.2,
-    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-    smoothWheel: true
-  });
-
-  gsap.registerPlugin(ScrollTrigger);
-  lenis.on("scroll", ScrollTrigger.update);
-
-  gsap.ticker.add((time) => {
-    lenis.raf(time * 1000);
-  });
-  gsap.ticker.lagSmoothing(0);
-
-  gsap.from(".hero-content > *, .page-header-content > *", {
-    y: 35,
-    opacity: 0,
-    duration: 0.9,
-    stagger: 0.15,
-    ease: "power3.out",
-    clearProps: "transform"
-  });
-
-  gsap.utils.toArray(".section-title").forEach((title) => {
-    gsap.from(title, {
-      y: 30,
-      opacity: 0,
-      duration: 0.8,
-      ease: "power2.out",
-      scrollTrigger: {
-        trigger: title,
-        start: "top 85%",
-        once: true
-      }
-    });
-  });
-
-  const cardContainers = [
-    "#programGrid",
-    "#beritaGrid",
-    "#pengurusIntiGrid",
-    "#sekbidGrid",
-    "#prokerGrid",
-    ".vm-grid"
-  ];
-  cardContainers.forEach((selector) => {
-    const container = document.querySelector(selector);
-    if (container && container.children.length > 0) {
-      gsap.from(container.children, {
-        y: 40,
-        opacity: 0,
-        duration: 0.75,
-        stagger: 0.1,
-        ease: "power3.out",
-        clearProps: "transform",
-        scrollTrigger: {
-          trigger: container,
-          start: "top 84%",
-          once: true
-        }
-      });
-    }
-  });
-
+  // Jalankan penghitung statistik langsung tanpa menunggu animasi berat
   const statsGrid = document.querySelector("#statsGrid");
   if (statsGrid) {
-    gsap.from(".stat-box", {
-      scale: 0.88,
-      opacity: 0,
-      duration: 0.65,
-      stagger: 0.1,
-      ease: "back.out(1.4)",
-      scrollTrigger: {
-        trigger: statsGrid,
-        start: "top 85%",
-        once: true,
-        onEnter: () => {
-          document.querySelectorAll(".counter").forEach((counter) => {
-            const target = +counter.getAttribute("data-target");
-            const obj = { val: 0 };
-            gsap.to(obj, {
-              val: target,
-              duration: 1.5,
-              ease: "power2.out",
-              onUpdate: () => {
-                counter.textContent = Math.ceil(obj.val);
-              }
-            });
-          });
-        }
+    document.querySelectorAll(".counter").forEach((counter) => {
+      const target = +counter.getAttribute("data-target");
+      if (typeof gsap !== "undefined") {
+        const obj = { val: 0 };
+        gsap.to(obj, {
+          val: target,
+          duration: isMobile ? 0.8 : 1.3,
+          ease: "power2.out",
+          onUpdate: () => {
+            counter.textContent = Math.ceil(obj.val);
+          }
+        });
+      } else {
+        counter.textContent = target;
       }
     });
   }
 
-  window.lenisInstance = lenis;
+  if (typeof gsap === "undefined") return;
+
+  // Di HP gunakan scroll bawaan perangkat (60fps) agar sentuhan tetap ringan & tidak lag
+  if (!isMobile && typeof Lenis !== "undefined") {
+    const lenis = new Lenis({
+      duration: 1.1,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true
+    });
+
+    if (typeof ScrollTrigger !== "undefined") {
+      gsap.registerPlugin(ScrollTrigger);
+      lenis.on("scroll", ScrollTrigger.update);
+    }
+
+    gsap.ticker.add((time) => {
+      lenis.raf(time * 1000);
+    });
+    gsap.ticker.lagSmoothing(0);
+    window.lenisInstance = lenis;
+  }
+
+  gsap.from(".hero-content > *, .page-header-content > *", {
+    y: isMobile ? 12 : 28,
+    opacity: 0,
+    duration: isMobile ? 0.35 : 0.75,
+    stagger: isMobile ? 0.05 : 0.12,
+    ease: "power2.out",
+    clearProps: "all"
+  });
+
+  if (!isMobile && typeof ScrollTrigger !== "undefined") {
+    const cardContainers = [
+      "#programGrid",
+      "#beritaGrid",
+      "#pengurusIntiGrid",
+      "#sekbidGrid",
+      "#prokerGrid",
+      ".vm-grid"
+    ];
+    cardContainers.forEach((selector) => {
+      const container = document.querySelector(selector);
+      if (container && container.children.length > 0) {
+        gsap.from(container.children, {
+          y: 30,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "all",
+          scrollTrigger: {
+            trigger: container,
+            start: "top 86%",
+            once: true
+          }
+        });
+      }
+    });
+  }
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  setTimeout(initAnimations, 60);
+  initAnimations();
 });
