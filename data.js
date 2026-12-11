@@ -272,7 +272,7 @@ const SITE_DATA = {
           { ikon: "fa-code", judul: "Membuat website", deskripsi: "" },
           { ikon: "fa-magic", judul: "Membuat poster hari-hari besar", deskripsi: "" },
           { ikon: "fa-video", judul: "Membuat konten", deskripsi: "" },
-          { ikon: "fa-envelope-open-text", judul: "Membuat kotak aspirasi", deskripsi: "" }
+          { ikon: "fa-envelope-open-text", judul: "Membuat halaman aspirasi", deskripsi: "" }
         ]
       },
       {
@@ -463,18 +463,17 @@ function renderLayout(activePage) {
         </div>
         <div class="footer-col">
           <h4>Kontak & Tautan</h4>
+          <h4>Kontak & Tautan</h4>
           <ul class="contact-list">
             <li><i class="fas fa-map-marker-alt"></i> <span>${identitas.alamat}</span></li>
-            <li>
-              <i class="fab fa-whatsapp"></i>
-              <span>
-                ${identitas.kontak.map(cp => `
-                  <a href="https://wa.me/${cp.wa}" target="_blank" rel="noopener" style="color: #ffffff; text-decoration: none;">
-                    ${cp.nama} (${cp.nomor})
-                  </a>
-                `).join(' &bull; ')}
-              </span>
-            </li>
+            ${identitas.kontak.map(cp => `
+              <li>
+                <i class="fab fa-whatsapp"></i>
+                <a href="https://wa.me/${cp.wa}" target="_blank" rel="noopener" style="color: #ffffff; text-decoration: none;">
+                  ${cp.nama} (${cp.nomor})
+                </a>
+              </li>
+            `).join('')}
             ${identitas.email && identitas.email !== "-" ? `
               <li>
                 <i class="fas fa-envelope"></i>
