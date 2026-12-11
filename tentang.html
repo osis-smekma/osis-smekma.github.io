@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tentang Kami - HMPS-SI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="navbar"></header>
+
+  <main>
+    <section class="page-header" id="tentangHeader">
+      <div class="page-header-content">
+        <h1>Tentang Kami</h1>
+        <p>Mengenal lebih dekat visi, misi, dan tujuan organisasi kami</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="vm-grid">
+          <div class="card">
+            <div class="card-icon"><i class="fas fa-eye"></i></div>
+            <h3>Visi</h3>
+            <p id="visiText"></p>
+          </div>
+
+          <div class="card">
+            <div class="card-icon"><i class="fas fa-bullseye"></i></div>
+            <h3>Misi</h3>
+            <ul class="misi-list" id="misiList"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="footer"></footer>
+
+  <!-- GSAP, ScrollTrigger & Lenis -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+
+  <script src="data.js"></script>
+  <script>
+    renderLayout('tentang');
+    const { identitas, tentang } = SITE_DATA;
+
+    document.title = `Tentang Kami - ${identitas.namaSingkat}`;
+    document.getElementById('tentangHeader').style.backgroundImage = `url('${tentang.headerBg}')`;
+    document.getElementById('visiText').textContent = tentang.visi;
+    document.getElementById('misiList').innerHTML = tentang.misi.map(m => `
+      <li><i class="fas fa-check-circle"></i> <span>${m}</span></li>
+    `).join('');
+  </script>
+</body>
+</html>

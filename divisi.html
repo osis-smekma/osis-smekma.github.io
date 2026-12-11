@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detail Sekbid - OSIS SMEKMA</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="navbar"></header>
+
+  <main>
+    <section class="page-header" id="sekbidHeader">
+      <div class="page-header-content">
+        <h1 id="sekbidNama">Detail Sekbid</h1>
+        <p id="sekbidDeskripsiSingkat"></p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <a href="struktur.html" class="btn" style="background:#e2e8f0; color:#1e293b; margin-bottom:25px;">
+          <i class="fas fa-arrow-left"></i> Kembali ke Struktur Organisasi
+        </a>
+
+        <img id="sekbidFoto" class="divisi-banner-img" src="" alt="Foto Kegiatan Sekbid">
+
+        <div class="vm-grid" style="margin-bottom: 50px;">
+          <div class="card">
+            <h3><i class="fas fa-info-circle" style="color:var(--primary);"></i> Tentang Sekbid</h3>
+            <p id="tentangSekbidText" style="margin-top: 12px;"></p>
+          </div>
+
+          <div class="card">
+            <h3><i class="fas fa-users" style="color:var(--primary);"></i> Pengurus Sekbid</h3>
+            <ul class="anggota-list" id="anggotaSekbidList"></ul>
+          </div>
+        </div>
+
+        <div class="section-title">
+          <h2>Program Kerja Sekbid</h2>
+          <div class="line"></div>
+        </div>
+        <div id="prokerGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="footer"></footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+
+  <script src="data.js"></script>
+  <script>
+    renderLayout('struktur');
+    const params = new URLSearchParams(window.location.search);
+    const sekbidId = params.get('id');
+    const sekbid = SITE_DATA.struktur.sekbid.find(s => s.id === sekbidId) || SITE_DATA.struktur.sekbid[0];
+
+    document.title = `${sekbid.nama} - ${SITE_DATA.identitas.namaSingkat}`;
+    document.getElementById('sekbidHeader').style.backgroundImage = `url('${sekbid.fotoKegiatan}')`;
+    document.getElementById('sekbidNama').textContent = sekbid.nama;
+    document.getElementById('sekbidDeskripsiSingkat').textContent = sekbid.deskripsiSingkat;
+    document.getElementById('sekbidFoto').src = sekbid.fotoKegiatan;
+    document.getElementById('tentangSekbidText').textContent = sekbid.tentangSekbid;
+
+    if (sekbid.anggota && sekbid.anggota.length > 0) {
+      document.getElementById('anggotaSekbidList').innerHTML = sekbid.anggota.map(a => `
+        <li>
+          <strong>${a.jabatan}</strong> <span>${a.nama}</span>
+        </li>
+      `).join('');
+    } else {
+      document.getElementById('anggotaSekbidList').innerHTML = `
+        <li style="color: #94a3b8; font-style: italic;">Data pengurus Sekbid belum ditambahkan.</li>
+      `;
+    }
+
+    if (sekbid.programKerja && sekbid.programKerja.length > 0) {
+      document.getElementById('prokerGrid').innerHTML = `
+        <div class="card">
+          <ol style="margin: 0; padding-left: 22px; color: var(--dark); font-size: 1.02rem; line-height: 1.75;">
+            ${sekbid.programKerja.map(p => `
+              <li style="margin-bottom: 8px; padding-left: 4px;">
+                ${p.judul}${p.deskripsi ? `<br><span style="font-size: 0.92rem; color: var(--text);">${p.deskripsi}</span>` : ''}
+              </li>
+            `).join('')}
+          </ol>
+        </div>
+      `;
+    } else {
+      document.getElementById('prokerGrid').innerHTML = `
+        <div class="card" style="text-align: center; color: #94a3b8;">
+          <p>Program kerja ${sekbid.nama} sedang dalam proses penyusunan.</p>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>

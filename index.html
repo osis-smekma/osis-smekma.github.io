@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beranda - OSIS SMEKMA</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="navbar"></header>
+
+  <main>
+    <!-- HERO BANNER -->
+    <section class="hero" id="heroSection">
+      <div class="hero-content">
+        <h1 id="heroJudul"></h1>
+        <p id="heroSubjudul"></p>
+        <div class="btn-group">
+          <a href="tentang.html" class="btn btn-white">Tentang OSIS Smekma </a>
+          <a id="btnWebSekolah" href="#" target="_blank" rel="noopener" class="btn btn-outline">
+            <i class="fas fa-external-link-alt"></i> Website Sekolah
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROGRAM UNGGULAN (Otomatis sembunyi jika kosong) -->
+    <section class="section" id="programSection">
+      <div class="container">
+        <div class="section-title">
+          <h2>Program Unggulan</h2>
+          <div class="line"></div>
+        </div>
+        <div class="grid-3" id="programGrid"></div>
+      </div>
+    </section>
+
+    <!-- BERITA TERKINI (Otomatis sembunyi jika kosong) -->
+    <section class="section" id="beritaSection" style="background: #fff;">
+      <div class="container">
+        <div class="section-title">
+          <h2>Berita & Kegiatan Terkini</h2>
+          <div class="line"></div>
+        </div>
+        <div class="grid-3" id="beritaGrid"></div>
+      </div>
+    </section>
+
+    <!-- STATISTIK -->
+    <section class="stats-section">
+      <div class="container">
+        <div class="stats-grid" id="statsGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="footer"></footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+
+  <script src="data.js"></script>
+  <script>
+    renderLayout('beranda');
+    const { identitas, beranda } = SITE_DATA;
+
+    document.title = `Beranda - ${identitas.namaSingkat}`;
+    document.getElementById('heroSection').style.backgroundImage = `url('${beranda.heroBg}')`;
+    document.getElementById('heroJudul').textContent = beranda.heroJudul;
+    document.getElementById('heroSubjudul').textContent = beranda.heroSubjudul;
+    document.getElementById('btnWebSekolah').href = identitas.webSekolahUrl;
+
+    // Cek Program Unggulan
+    if (beranda.programUnggulan && beranda.programUnggulan.length > 0) {
+      document.getElementById('programGrid').innerHTML = beranda.programUnggulan.map(item => `
+        <div class="card">
+          <div class="card-icon"><i class="fas ${item.ikon}"></i></div>
+          <h3>${item.judul}</h3>
+          <p>${item.deskripsi}</p>
+        </div>
+      `).join('');
+    } else {
+      document.getElementById('programSection').style.display = 'none';
+    }
+
+    // Cek Berita Terkini
+    if (beranda.beritaTerkini && beranda.beritaTerkini.length > 0) {
+      document.getElementById('beritaGrid').innerHTML = beranda.beritaTerkini.map(b => `
+        <div class="card news-card">
+          <img src="${b.gambar}" alt="${b.judul}">
+          <div class="news-body">
+            <span class="news-date"><i class="far fa-calendar-alt"></i> ${b.tanggal}</span>
+            <h3>${b.judul}</h3>
+            <p>${b.ringkasan}</p>
+          </div>
+        </div>
+      `).join('');
+    } else {
+      document.getElementById('beritaSection').style.display = 'none';
+    }
+
+    document.getElementById('statsGrid').innerHTML = beranda.statistik.map(s => `
+      <div class="stat-box">
+        <i class="fas ${s.ikon}"></i>
+        <h3 class="counter" data-target="${s.angka}">0</h3>
+        <p>${s.label}</p>
+      </div>
+    `).join('');
+  </script>
+</body>
+</html>

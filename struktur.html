@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Struktur Organisasi - OSIS SMEKMA</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header id="navbar"></header>
+
+  <main>
+    <!-- PAGE HEADER -->
+    <section class="page-header" id="pageHeader">
+      <div class="page-header-content">
+        <h1>Struktur Organisasi</h1>
+        <p id="periodeText">OSIS SMK Negeri 1 Martapura</p>
+      </div>
+    </section>
+
+    <!-- PENGURUS INTI -->
+    <section class="section">
+      <div class="container">
+        <div class="section-title">
+          <h2>Pengurus Inti</h2>
+          <div class="line"></div>
+        </div>
+
+        <!-- Baris 1: Ketos & Waketos -->
+        <div id="ketosGrid" class="grid-ketos"></div>
+
+        <!-- Baris 2: Sekretaris 1 & 2, Bendahara 1 & 2 -->
+        <div id="sekbenGrid" class="grid-sekben"></div>
+      </div>
+    </section>
+
+    <!-- 10 SEKSI BIDANG -->
+    <section class="section" style="padding-top: 10px;">
+      <div class="container">
+        <div class="section-title">
+          <h2>Seksi Bidang (Sekbid)</h2>
+          <div class="line"></div>
+        </div>
+
+        <div id="sekbidGrid" class="grid-divisi"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer id="footer"></footer>
+
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="data.js"></script>
+  <script>
+    // 1. Render Navbar & Footer
+    renderLayout('struktur');
+
+    // 2. Ambil data dari SITE_DATA.struktur
+    const { struktur } = SITE_DATA;
+
+    // Set background header & teks periode
+    document.getElementById('pageHeader').style.backgroundImage = `url('${struktur.headerBg}')`;
+    document.getElementById('periodeText').textContent = struktur.periode;
+
+    // Template kartu pengurus inti (foto rasio 4:3 dari style.css)
+    const buatKartuPengurus = (p) => `
+      <div class="card pengurus-card">
+        <img src="${p.foto}" alt="${p.jabatan}">
+        <div class="jabatan">${p.jabatan}</div>
+        <h3>${p.nama}</h3>
+      </div>
+    `;
+
+    // 3. Render Ketos & Waketos di baris atas
+    document.getElementById('ketosGrid').innerHTML =
+      struktur.pengurusInti.slice(0, 2).map(buatKartuPengurus).join('');
+
+    // 4. Render Sekretaris 1-2 & Bendahara 1-2 di baris bawahnya
+    document.getElementById('sekbenGrid').innerHTML =
+      struktur.pengurusInti.slice(2, 6).map(buatKartuPengurus).join('');
+
+    // 5. Render 10 Seksi Bidang (Sekbid 9 di bawah 6, Sekbid 10 di bawah 7 diatur di style.css)
+    document.getElementById('sekbidGrid').innerHTML = struktur.sekbid.map(item => `
+      <a href="divisi.html?id=${item.id}" class="card divisi-card">
+        <div class="card-icon">
+          <i class="fas ${item.ikon}"></i>
+        </div>
+        <h3>${item.nama}</h3>
+        <p style="font-size: 0.92rem; color: var(--text);">${item.deskripsiSingkat}</p>
+      </a>
+    `).join('');
+  </script>
+</body>
+</html>

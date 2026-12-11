@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aspirasi Siswa - OSIS SMK Negeri 1 Martapura</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .kategori-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1.1rem;
+      margin-bottom: 1.2rem;
+    }
+    .kategori-card {
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 1.35rem;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      opacity: 1 !important;
+      transform: none !important;
+      user-select: none;
+    }
+    .kategori-card:hover {
+      border-color: #93c5fd;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+    }
+    .kategori-card:active {
+      transform: scale(0.985) !important;
+    }
+    .kategori-card.active {
+      border-color: #1d4ed8;
+      background: #eff6ff;
+      box-shadow: 0 10px 24px rgba(29, 78, 216, 0.12);
+    }
+    .kategori-card .badge-pilih {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #475569;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .kategori-card.active .badge-pilih {
+      background: #1d4ed8;
+      color: #ffffff;
+    }
+    .kategori-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .kategori-card.active .kategori-icon {
+      background: #1d4ed8;
+      color: #ffffff;
+    }
+    .kategori-card h3 {
+      margin: 0.25rem 0 0;
+      font-size: 1.08rem;
+      color: #0f172a;
+    }
+    .kategori-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: #475569;
+      line-height: 1.45;
+    }
+
+    /* Kotak Detail Pengertian & Contoh (Tersembunyi di awal, turun saat dipilih, naik lagi saat dibatalkan) */
+    .detail-kategori-box {
+      background: #f8fafc;
+      border-left: 4px solid #1d4ed8;
+      border-radius: 12px;
+      border-top: 1px solid #e2e8f0;
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      overflow: hidden;
+      max-height: 0;
+      opacity: 0;
+      padding: 0 1.6rem;
+      margin-bottom: 0.8rem;
+      border-width: 0;
+      transform: translateY(-14px);
+      pointer-events: none;
+      transition:
+        max-height 0.4s cubic-bezier(0.25, 1, 0.5, 1),
+        opacity 0.28s ease,
+        transform 0.36s cubic-bezier(0.25, 1, 0.5, 1),
+        padding 0.36s ease,
+        margin-bottom 0.36s ease;
+    }
+    .detail-kategori-box.open {
+      opacity: 1;
+      padding: 1.4rem 1.6rem;
+      margin-bottom: 2.2rem;
+      border-width: 1px 1px 1px 4px;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    .detail-kategori-box h4 {
+      margin: 0 0 0.45rem;
+      color: #1e3a8a;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .detail-kategori-box p.pengertian {
+      margin: 0 0 0.85rem;
+      color: #334155;
+      font-size: 0.95rem;
+      line-height: 1.55;
+    }
+    .contoh-title {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #0f172a;
+      margin-bottom: 0.4rem;
+      display: block;
+    }
+    .contoh-list {
+      margin: 0;
+      padding-left: 1.25rem;
+      color: #475569;
+      font-size: 0.9rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 0.35rem 1.5rem;
+    }
+
+    /* Formulir Aspirasi */
+    .form-wrapper {
+      max-width: 760px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 2.2rem;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
+      border: 1px solid #e2e8f0;
+    }
+    .form-wrapper h3 {
+      margin: 0 0 0.35rem;
+      font-size: 1.4rem;
+      color: #0f172a;
+    }
+    .form-wrapper p.form-sub {
+      margin: 0 0 1.6rem;
+      color: #64748b;
+      font-size: 0.94rem;
+    }
+    .form-group {
+      margin-bottom: 1.2rem;
+    }
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.45rem;
+      color: #1e293b;
+      font-size: 0.93rem;
+    }
+    .form-control {
+      width: 100%;
+      padding: 0.82rem 1rem;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: #0f172a;
+      background: #f8fafc;
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: #1d4ed8;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+    .form-control[readonly] {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1e3a8a;
+      font-weight: 600;
+    }
+    .form-control[readonly]:placeholder-shown {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+      color: #64748b;
+      font-weight: 400;
+    }
+    textarea.form-control {
+      min-height: 140px;
+      resize: vertical;
+    }
+    .anonim-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin-top: 0.55rem;
+      font-size: 0.88rem;
+      color: #475569;
+      cursor: pointer;
+    }
+    .anonim-check input {
+      width: 16px;
+      height: 16px;
+      accent-color: #1d4ed8;
+    }
+    .btn-kirim-utama {
+      width: 100%;
+      margin-top: 0.6rem;
+      background: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      padding: 1rem 1.4rem;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+    .btn-kirim-utama:hover:not(:disabled) {
+      background: #1e40af;
+      transform: translateY(-1px);
+    }
+    .btn-kirim-utama:disabled {
+      background: #93c5fd;
+      cursor: not-allowed;
+    }
+    .info-tujuan {
+      margin-top: 0.85rem;
+      text-align: center;
+      font-size: 0.84rem;
+      color: #64748b;
+    }
+
+    /* Notifikasi Status Pengiriman di Halaman */
+    .status-banner {
+      display: none;
+      margin-top: 1rem;
+      padding: 1rem 1.2rem;
+      border-radius: 12px;
+      font-size: 0.93rem;
+      line-height: 1.5;
+      font-weight: 500;
+    }
+    .status-banner.sukses {
+      display: block;
+      background: #ecfdf5;
+      border: 1.5px solid #6ee7b7;
+      color: #065f46;
+    }
+    .status-banner.error {
+      display: block;
+      background: #fef2f2;
+      border: 1.5px solid #fca5a5;
+      color: #991b1b;
+    }
+
+    /* Penyesuaian Responsif Layar HP */
+    @media (max-width: 600px) {
+      .kategori-grid {
+        grid-template-columns: 1fr;
+        gap: 0.85rem;
+      }
+      .kategori-card {
+        padding: 1.1rem;
+      }
+      .detail-kategori-box {
+        padding: 0 1.15rem;
+      }
+      .detail-kategori-box.open {
+        padding: 1.1rem 1.15rem;
+      }
+      .contoh-list {
+        grid-template-columns: 1fr;
+        padding-left: 1.1rem;
+      }
+      .form-wrapper {
+        padding: 1.35rem 1.15rem;
+        border-radius: 14px;
+      }
+      .form-wrapper h3 {
+        font-size: 1.2rem;
+      }
+      .form-control {
+        font-size: 16px;
+        padding: 0.78rem 0.9rem;
+      }
+      .btn-kirim-utama {
+        padding: 0.92rem 1rem;
+        font-size: 0.96rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header id="navbar"></header>
+
+  <section class="page-header" id="aspirasiHeader">
+    <div class="page-header-content">
+      <h1>Suara Siswa & Aspirasi</h1>
+      <p id="aspirasiSubjudul">Pilih kategori aspirasi di bawah, pahami cakupannya, lalu kirim langsung ke pengurus OSIS.</p>
+    </div>
+  </section>
+
+  <main class="section">
+    <div class="container">
+      <h2 class="section-title" style="color: #ffffff;">1. Pilih Kategori Aspirasi</h2>
+      <div class="kategori-grid" id="kanalAspirasiGrid"></div>
+
+      <!-- Kotak Pengertian & Contoh Kategori Terpilih -->
+      <div class="detail-kategori-box" id="detailKategoriBox"></div>
+
+      <!-- Formulir Aspirasi -->
+      <div class="form-wrapper" id="formSection">
+        <h3><i class="fas fa-paper-plane" style="color: #1d4ed8; margin-right: 8px;"></i>2. Isi Formulir Aspirasi</h3>
+        <p class="form-sub">Lengkapi identitas (atau centang anonim) dan tuliskan pesanmu secara jelas.</p>
+
+        <form id="formAspirasi" onsubmit="kirimAspirasi(event)">
+          <div class="form-group">
+            <label for="kategoriTerpilih">Kategori Aspirasi Terpilih</label>
+            <input type="text" id="kategoriTerpilih" class="form-control" placeholder="Klik salah satu kategori di atas..." readonly required>
+          </div>
+
+          <div class="form-group">
+            <label for="namaPengirim">Nama Lengkap</label>
+            <input type="text" id="namaPengirim" class="form-control" placeholder="Masukkan nama lengkapmu..." required>
+            <label class="anonim-check">
+              <input type="checkbox" id="cekAnonim" onchange="toggleAnonim()">
+              <span>Kirim sebagai Anonim (Sembunyikan nama)</span>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label for="kelasJurusan">Kelas / Jurusan</label>
+            <input type="text" id="kelasJurusan" class="form-control" placeholder="Contoh: XI PPLG 1 / X AKL 2 (tulis '-' jika anonim)">
+          </div>
+
+          <div class="form-group">
+            <label for="isiAspirasi">Isi Pesan / Aspirasi</label>
+            <textarea id="isiAspirasi" class="form-control" placeholder="Tuliskan detail aspirasi, saran, atau ide kegiatanmu di sini..." required></textarea>
+          </div>
+
+          <button type="submit" class="btn-kirim-utama" id="btnSubmitAspirasi">
+            <i class="fas fa-paper-plane"></i> Kirim Aspirasi
+          </button>
+
+          <div id="statusBanner" class="status-banner"></div>
+
+          <p class="info-tujuan" id="infoTujuanText"></p>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <footer id="footer"></footer>
+
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="data.js"></script>
+  <script>
+    renderLayout("aspirasi");
+
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxUR6c-AyWgywHF6KW688ogA-BdzbOgmkwKAyIoZN9QWRLcNSfkqC3jMn6wPv9Ax7Vy/exec";
+    const { identitas, aspirasi } = SITE_DATA;
+    let indexTerpilih = null;
+
+    // Header background
+    const headerEl = document.getElementById("aspirasiHeader");
+    if (headerEl && aspirasi.headerBg) {
+      headerEl.style.backgroundImage = `url('${aspirasi.headerBg}')`;
+    }
+    if (aspirasi.subjudul) {
+      document.getElementById("aspirasiSubjudul").textContent = aspirasi.subjudul;
+    }
+
+    // Tampilkan info tujuan di bawah tombol
+    const infoTujuanEl = document.getElementById("infoTujuanText");
+    if (infoTujuanEl) {
+      infoTujuanEl.innerHTML = `Aspirasi dikirim secara otomatis dan aman (termasuk mode anonim) ke sistem pengurus <strong>${identitas.namaSingkat}</strong>.`;
+    }
+
+    function renderKategori() {
+      const kanalGrid = document.getElementById("kanalAspirasiGrid");
+      const detailBox = document.getElementById("detailKategoriBox");
+      const inputKategori = document.getElementById("kategoriTerpilih");
+
+      if (!kanalGrid || !aspirasi.kanal) return;
+
+      kanalGrid.innerHTML = aspirasi.kanal.map((item, idx) => `
+        <div class="kategori-card ${idx === indexTerpilih ? 'active' : ''}" onclick="pilihKategori(${idx})">
+          <span class="badge-pilih">${idx === indexTerpilih ? 'Terpilih' : 'Pilih'}</span>
+          <div class="kategori-icon"><i class="fas ${item.ikon}"></i></div>
+          <h3>${item.judul}</h3>
+          <p>${item.ringkasan}</p>
+        </div>
+      `).join("");
+
+      const aktif = indexTerpilih !== null ? aspirasi.kanal[indexTerpilih] : null;
+
+      if (aktif && detailBox) {
+        detailBox.innerHTML = `
+          <h4><i class="fas ${aktif.ikon}"></i> Pengertian: ${aktif.judul}</h4>
+          <p class="pengertian">${aktif.pengertian}</p>
+          <span class="contoh-title">Contoh hal yang termasuk dalam kategori ini:</span>
+          <ul class="contoh-list">
+            ${aktif.contoh.map(c => `<li>${c}</li>`).join("")}
+          </ul>
+        `;
+        detailBox.classList.add("open");
+        detailBox.style.maxHeight = (detailBox.scrollHeight + 56) + "px";
+      } else if (detailBox) {
+        detailBox.style.maxHeight = "0px";
+        detailBox.classList.remove("open");
+        setTimeout(() => {
+          if (indexTerpilih === null) {
+            detailBox.innerHTML = "";
+          }
+        }, 400);
+      }
+
+      if (inputKategori) {
+        inputKategori.value = aktif ? aktif.judul : "";
+      }
+    }
+
+    function pilihKategori(idx) {
+      // Klik kartu yang sama akan membatalkan pilihan dan menutup kotak pengertian ke atas
+      indexTerpilih = (indexTerpilih === idx) ? null : idx;
+      renderKategori();
+
+      if (indexTerpilih !== null && window.innerWidth <= 768) {
+        const detailBox = document.getElementById("detailKategoriBox");
+        if (detailBox) {
+          setTimeout(() => {
+            detailBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }, 120);
+        }
+      }
+    }
+
+    window.addEventListener("resize", () => {
+      if (indexTerpilih !== null) {
+        const detailBox = document.getElementById("detailKategoriBox");
+        if (detailBox) {
+          detailBox.style.maxHeight = (detailBox.scrollHeight + 56) + "px";
+        }
+      }
+    });
+
+    function toggleAnonim() {
+      const isAnonim = document.getElementById("cekAnonim").checked;
+      const namaInput = document.getElementById("namaPengirim");
+      if (isAnonim) {
+        namaInput.value = "Anonim";
+        namaInput.readOnly = true;
+      } else {
+        namaInput.value = "";
+        namaInput.readOnly = false;
+        namaInput.focus();
+      }
+    }
+
+    async function kirimAspirasi(event) {
+      event.preventDefault();
+
+      const kategori = document.getElementById("kategoriTerpilih").value.trim();
+      const isAnonim = document.getElementById("cekAnonim").checked;
+      const nama = isAnonim ? "Anonim" : document.getElementById("namaPengirim").value.trim();
+      const kelas = document.getElementById("kelasJurusan").value.trim() || "-";
+      const pesan = document.getElementById("isiAspirasi").value.trim();
+      const statusBanner = document.getElementById("statusBanner");
+
+      if (!kategori) {
+        statusBanner.className = "status-banner error";
+        statusBanner.innerHTML = `<i class="fas fa-exclamation-circle"></i> <strong>Kategori belum dipilih.</strong> Silakan klik salah satu dari 4 kategori aspirasi di bagian atas terlebih dahulu.`;
+        document.getElementById("kanalAspirasiGrid").scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+
+      if (!nama || !pesan) return;
+
+      const btnSubmit = document.getElementById("btnSubmitAspirasi");
+      const teksAsli = btnSubmit.innerHTML;
+
+      btnSubmit.disabled = true;
+      btnSubmit.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengirim Aspirasi...';
+      statusBanner.className = "status-banner";
+      statusBanner.innerHTML = "";
+
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ kategori, nama, kelas, pesan })
+        });
+
+        statusBanner.className = "status-banner sukses";
+        statusBanner.innerHTML = `<i class="fas fa-check-circle"></i> <strong>Aspirasi berhasil terkirim!</strong> Terima kasih telah menyampaikan suaramu untuk ${identitas.namaSingkat}.`;
+
+        document.getElementById("formAspirasi").reset();
+        document.getElementById("namaPengirim").readOnly = false;
+        indexTerpilih = null;
+        renderKategori();
+      } catch (error) {
+        statusBanner.className = "status-banner error";
+        statusBanner.innerHTML = `<i class="fas fa-exclamation-circle"></i> <strong>Gagal mengirim aspirasi.</strong> Periksa koneksi internetmu lalu coba tekan tombol kirim lagi.`;
+      } finally {
+        btnSubmit.disabled = false;
+        btnSubmit.innerHTML = teksAsli;
+      }
+    }
+
+    renderKategori();
+  </script>
+</body>
+</html>
